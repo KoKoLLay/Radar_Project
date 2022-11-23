@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Media;
 
-namespace Radar_Project
+namespace Radar_Project.Controls
 {
     public class CircleRadarItem : RadarItem
     {
@@ -61,7 +61,7 @@ namespace Radar_Project
 
        
 
-        public void DrawTarget(Radar radar, DrawingGroup dg)
+        public void DrawTarget(RadarControl radar, DrawingGroup dg)
         {
             using (var dc = dg.Open())
             {

@@ -13,6 +13,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using Radar_Project.Controls;
 
 namespace Radar_Project
 {
@@ -578,7 +579,7 @@ namespace Radar_Project
             target.Azimuth = tg[simTargetIndex[0], 1];
             target.Distance = tg[simTargetIndex[0], 0];
 
-            radarControl.Radar.AddItem(target);
+            radarControl.AddItem(target);
 
             if ((++simTargetIndex[0]) >= 500) 
                 simTargetIndex[0] = 0;

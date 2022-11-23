@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Windows.Media;
 
-namespace Radar_Project
+namespace Radar_Project.Controls
 {
     public interface RadarItem : IComparable<RadarItem>
     {
@@ -13,7 +13,7 @@ namespace Radar_Project
         bool Depart { get; set; }
         DateTime Created { get; }
 
-        void DrawTarget(Radar radar, DrawingGroup dg);
+        void DrawTarget(RadarControl radar, DrawingGroup dg);
 
 
     }

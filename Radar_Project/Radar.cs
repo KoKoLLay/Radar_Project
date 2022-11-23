@@ -13,6 +13,7 @@ using System.Globalization;
 
 namespace Radar_Project
 {
+    /*
     public class Radar : FrameworkElement
     {
         private Pen _pen;
@@ -142,4 +143,5 @@ namespace Radar_Project
 
 
     }
+    */
 }
