@@ -1,19 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using Radar_Project.Controls;
+using System;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
 using System.Windows.Threading;
-using Radar_Project.Controls;
+using System.Diagnostics;
 
 namespace Radar_Project
 {
@@ -26,13 +15,15 @@ namespace Radar_Project
         //for simulation array
         int[,] tg;
         int[] simTargetIndex;
-
+        double oldDistance = 0;
 
         public MainWindow()
         {
             InitializeComponent();
             
             SimulationValues();
+
+            
             
         }
 
@@ -561,7 +552,7 @@ namespace Radar_Project
 
             timer = new DispatcherTimer();
             timer.Tick += Timer_Tick;
-            timer.Interval = new TimeSpan(10000);
+            timer.Interval = new TimeSpan(1000000);
             timer.Start();
         }
         private void Timer_Tick(object sender, EventArgs e)
@@ -570,14 +561,24 @@ namespace Radar_Project
 
         }
         public void CreateTargets()
-        {          
+        {
+            
 
-
-            CircleRadarItem target = new CircleRadarItem(1);
-            target.Approach = false;
+            CircleRadarItem target = new CircleRadarItem(1);           
             target.Depart = false;
             target.Azimuth = tg[simTargetIndex[0], 1];
             target.Distance = tg[simTargetIndex[0], 0];
+
+            if (target.Distance < oldDistance)
+            {
+                target.Approach = true;
+                Debug.WriteLine("{0} < {1}", target.Distance, oldDistance);
+            }
+               
+            else
+                target.Approach = false;
+
+            oldDistance = target.Distance;
 
             radarControl.AddItem(target);
 

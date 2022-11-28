@@ -69,9 +69,9 @@ namespace Radar_Project.Controls
                 Point cp = radar.AzE12XY(_azimuth,_distance);
                 Point center = new Point((cp.X), (cp.Y));
                 if (!_approach)
-                    dc.DrawEllipse(Brushes.Green, new Pen(Brushes.Yellow, 2), new Point(center.X, center.Y), 5, 5);
+                    dc.DrawEllipse(Brushes.Green, new Pen(Brushes.Yellow, 1), new Point(center.X, center.Y), 5, 5);
                 else
-                    dc.DrawEllipse(Brushes.Red, new Pen(Brushes.Yellow, 2), new Point(center.X, center.Y), 5, 5);
+                    dc.DrawEllipse(Brushes.Red, new Pen(Brushes.Yellow, 1), new Point(center.X, center.Y), 5, 5);
 
                 //=================== for trace =====================================
                 Point tr_center = new Point(cp.X - (3 / 2), cp.Y - 3 / 2);
@@ -108,11 +108,12 @@ namespace Radar_Project.Controls
                             }
                         }
 
-                        if (!_approach)                        
+                        if (! _approach)                        
                             pen.Brush = Brushes.Green;  
-                        
+                       
 
-                        for(int i=0; i< lstFinal.Count-1; i ++)
+
+                        for (int i=0; i< lstFinal.Count-1; i ++)
                         {
                             try
                             {

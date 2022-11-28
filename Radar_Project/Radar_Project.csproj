@@ -63,7 +63,6 @@
       <DependentUpon>RadarControl.xaml</DependentUpon>
     </Compile>
     <Compile Include="Helper.cs" />
-    <Compile Include="Radar.cs" />
     <Compile Include="Controls\RadarItem.cs" />
     <Page Include="Controls\RadarControl.xaml">
       <SubType>Designer</SubType>

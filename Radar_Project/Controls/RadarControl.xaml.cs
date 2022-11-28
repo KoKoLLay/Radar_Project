@@ -26,6 +26,12 @@ namespace Radar_Project.Controls
         private Int32 _range;
         private Double _angle;
         private string _status;
+        private Pen _pen;
+        private Brush _brush;
+        private Double _deltaAngle = 45;
+        private Point _center;
+        private DrawingGroup _dg;
+        private List<RadarItem> _radarTargets;
 
         public event PropertyChangedEventHandler PropertyChanged;        
 
@@ -54,26 +60,40 @@ namespace Radar_Project.Controls
                 NotifyPropertyChanged("Status");
             } }
 
-        private Pen _pen;
-        private Brush _brush;       
-        private Double _deltaAngle = 45;
-        private Point _center;
-        private DrawingGroup _dg;
-        private List<RadarItem> _radarItems;
+        public List<RadarItem> Targets
+        {
+            get => _radarTargets;
+            set
+            {
+                if (_radarTargets != value)
+                {
+                    _radarTargets = value;
+                    NotifyPropertyChanged("Targets");
+                }
+                   
+
+            }
+        }
+
+        
         public  Brush RadarBrush { get => _brush; set { _brush = value; _pen = new Pen(_brush, 1); } }
 
         //=================================================== Constructor ===================================================
 
         public RadarControl()
         {
-            InitializeComponent();           
+            InitializeComponent();
+
+            NsrSdk.Instance.Init(9000, false);
+            NsrSdk.Instance.Timeout = 3000;
+            NsrSdk.Instance.TargetDetect += Radar_TargetDetect;
 
             storyboard = new Storyboard();
             radarItemList = new List<RadarItem>();
 
             _range = 100;
             _dg = new DrawingGroup();
-            _radarItems = new List<RadarItem>();
+            _radarTargets = new List<RadarItem>();
 
             RadarBrush = new SolidColorBrush((Color)(ColorConverter.ConvertFromString("#42ff00")));
 
@@ -82,6 +102,8 @@ namespace Radar_Project.Controls
             CreateAnimation();              //Creating Animation Object
 
             StartAnimation();
+
+            
 
         }
 
@@ -141,53 +163,31 @@ namespace Radar_Project.Controls
         {
             Boolean bFlag = true;
 
-            for (int i = 0; i < _radarItems.Count; i++)
+            for (int i = 0; i < _radarTargets.Count; i++)
             {
-                if (_radarItems[i].ID == item.ID)
+                if (_radarTargets[i].ID == item.ID)
                 {
-                    _radarItems[i] = item;
+                    _radarTargets[i] = item;
                     bFlag = false;
                 }
 
             }
             if (bFlag)
-                _radarItems.Add(item);
+                _radarTargets.Add(item);
 
             DrawTargets();
         }
         public void DrawTargets()
         {
-            foreach (var target in _radarItems)
-                target.DrawTarget(this, _dg);
-
-            
+            foreach (var target in _radarTargets)
+                target.DrawTarget(this, _dg);            
         }
 
       
 
-        private Point GetPoint(Double angle, FormattedText text)
-        {
-            // Point center = new Point(RenderSize.Width / 2, RenderSize.Height / 2);
-            Double radius = RenderSize.Width / 2;
-            Double radAngle = angle * Math.PI / 180;
-
-            if (text != null)
-            {
-                radius += Math.Max(text.Width / 2, text.Height / 2);
-            }
-
-            Double x = _center.X + radius * Math.Sin(radAngle);
-            Double y = _center.Y + radius * -Math.Cos(radAngle);
-
-            return new Point(x, y);
-
-        }
-
-        private void ConnectNSrRadar(Object sender, EventArgs e)
-        {
-            NsrSdk.Instance.Init(9000, false);
-            NsrSdk.Instance.Timeout = 3000;
-            NsrSdk.Instance.TargetDetect += Instance_TargetDetect;
+       
+        public void ConnectRadar()
+        {          
 
             try
             {
@@ -205,12 +205,8 @@ namespace Radar_Project.Controls
 
         }
 
-        private void Instance_TargetDetect(NsrRadar radar, RVS_Target_List targetList)
-        {
-            throw new NotImplementedException();
-        }
-
-        private void Disconnect(Object sender,EventArgs e)
+        
+        public void Disconnect()
         {
             if (nsrRadar.Online)
                 nsrRadar.DisConnect();
@@ -270,23 +266,55 @@ namespace Radar_Project.Controls
             Storyboard.SetTargetProperty(scan_keyFrame, new PropertyPath(Path.OpacityProperty));
             Storyboard.SetTargetProperty(scan_animation, new PropertyPath("(Path.RenderTransform).(RotateTransform.Angle)"));    
             
-        }       
-        private void CreateRadarImage(Int32 range)
+        }
+        /// <summary>
+        /// Get x,y points of circle according to input angle
+        /// </summary>
+        /// <param name="angle"></param>
+        /// <param name="text"></param>
+        /// <returns></returns>
+        private Point GetPoint(Double angle, FormattedText text)
         {
-            /*
-            radar = new Radar(range);
-        
-            radar.Opacity = 0.7;
-            radar.Foreground = new SolidColorBrush((Color)(ColorConverter.ConvertFromString("#42ff00")));
-            Grid.SetColumn(radar, 0);
-            Grid.SetRow(radar, 0);
-            Grid.SetColumnSpan(radar, 2);
-            Grid.SetRowSpan(radar, 2);
-            grid.Children.Add(radar);
-            */
+            // Point center = new Point(RenderSize.Width / 2, RenderSize.Height / 2);
+            Double radius = RenderSize.Width / 2;
+            Double radAngle = angle * Math.PI / 180;
+
+            if (text != null)
+            {
+                radius += Math.Max(text.Width / 2, text.Height / 2);
+            }
+
+            Double x = _center.X + radius * Math.Sin(radAngle);
+            Double y = _center.Y + radius * -Math.Cos(radAngle);
+
+            return new Point(x, y);
+
+        }
+
+        private void Radar_TargetDetect(NsrRadar radar, RVS_Target_List targetList)
+        {
+            DateTime now = DateTime.Now;
+            foreach(var item in targetList.Targets)
+            {
+                int id = (int)item.Id;
+                int az;
+
+                if (item.AzimuthAngle < 0)
+                {
+                    az = (int)(360 + item.AzimuthAngle);
+                }
+                else
+                {
+                    az = (int)item.AzimuthAngle;
+                }
+            }
         }
 
         //========================================================= Override Methods =====================================================================
+        /// <summary>
+        /// Rendering Radar Ring, Angle and Sectors
+        /// </summary>
+        /// <param name="dc"></param>
         protected override void OnRender(DrawingContext dc)
         {
             dc.DrawDrawing(_dg);
@@ -308,8 +336,8 @@ namespace Radar_Project.Controls
                 dc.DrawEllipse(null, _pen, _center, radius, radius);
 
                 //Angle Text
-                FormattedText text = new FormattedText("" + i * _deltaAngle, CultureInfo.InvariantCulture,
-                    FlowDirection.LeftToRight, new Typeface("Pyidaungsu"), 12, Foreground);
+                FormattedText text = new FormattedText("" + (i * _deltaAngle), CultureInfo.InvariantCulture,
+                    FlowDirection.LeftToRight, new Typeface("Pyidaungsu"), 12, Brushes.Yellow);
 
                 Point p2 = GetPoint(angle, text);
                 p2.X -= text.Width / 2;
@@ -317,101 +345,21 @@ namespace Radar_Project.Controls
                 dc.DrawText(text, p2);
 
                 //Distance Text
-                String distance = ((_range / step) * (step - i)).ToString();
+                String distance = (_range / step * (step - i)).ToString();
                 var x = _center.X + 5;
-                var y = _center.Y - (((RenderSize.Width / 2) / step) * (step - i));
+                var y = _center.Y - (RenderSize.Width / 2 / step * (step - i));
                 FormattedText dis_txt = new FormattedText(distance + "m", CultureInfo.InvariantCulture,
                     FlowDirection.LeftToRight, new Typeface("Pyidaungsu"), 12, Brushes.Yellow);
 
                 dc.DrawText(dis_txt, new Point(x, y));
             }
-        }
-
-
-
-    }
-
-    /*
-    class RadarRing :FrameworkElement
-    {
-        private Pen _pen;
-        private Brush _brush;
-        private Int32 _range;
-        private Double _deltaAngle;
-        private Point center;
-        private DrawingGroup _dg;
-        public  Brush Foreground { get => _brush; set { _brush = value; _pen = new Pen(_brush, 1); } }
-        public Point Center => center;
-        public Double Size => RenderSize.Height;
-        public DrawingGroup DrawingG => _dg;
-        
-        public RadarRing(Double deltaAngle, Int32 range)
-        {
-            _deltaAngle = deltaAngle;
-            _range = range;
-            _dg = new DrawingGroup();
         }
 
        
-      
-        protected override void OnRender(DrawingContext dc)
-        {
-            dc.DrawDrawing(_dg);
 
-            int step = (int)(360 / _deltaAngle);
-
-            center = new Point(RenderSize.Width / 2, RenderSize.Height / 2);
-
-            dc.DrawEllipse(null, _pen, center, RenderSize.Width / 2, RenderSize.Height / 2);
-
-            for (int i = 0; i < step; i++)
-            {
-                var angle = i * _deltaAngle;
-                var p1 = GetPoint(angle, null);
-
-                //Lines and Circles
-                dc.DrawLine(_pen, center, p1);
-                Double radius = RenderSize.Width * 0.5 * i / step;
-                dc.DrawEllipse(null, _pen, center, radius, radius);
-
-                //Angle Text
-                FormattedText text = new FormattedText("" + i * _deltaAngle, CultureInfo.InvariantCulture,
-                    FlowDirection.LeftToRight, new Typeface("Pyidaungsu"), 12, Foreground);
-
-                Point p2 = GetPoint(angle, text);
-                p2.X -= text.Width / 2;
-                p2.Y -= text.Height / 2;
-                dc.DrawText(text, p2);
-
-                //Distance Text
-                String distance = ((_range / step) * (step - i)).ToString();
-                var x = center.X + 5;
-                var y = center.Y - (((RenderSize.Width / 2) / step) * (step - i));
-                FormattedText dis_txt = new FormattedText(distance + "m", CultureInfo.InvariantCulture,
-                    FlowDirection.LeftToRight, new Typeface("Pyidaungsu"), 12, Brushes.Yellow);
-
-                dc.DrawText(dis_txt, new Point(x, y));
-            }
-        }
-
-        private Point GetPoint(Double angle, FormattedText text)
-        {
-           // Point center = new Point(RenderSize.Width / 2, RenderSize.Height / 2);
-            Double radius = RenderSize.Width / 2;
-            Double radAngle = angle * Math.PI / 180;
-
-            if (text != null)
-            {
-                radius += Math.Max(text.Width / 2, text.Height / 2);
-            }
-
-            Double x = center.X + radius * Math.Sin(radAngle);
-            Double y = center.Y + radius * -Math.Cos(radAngle);
-
-            return new Point(x, y);
-
-        }
 
     }
-    */
+
+    
+    
 }
