@@ -3,6 +3,7 @@ using System;
 using System.Windows;
 using System.Windows.Threading;
 using System.Diagnostics;
+using System.Net;
 
 namespace Radar_Project
 {
@@ -15,28 +16,26 @@ namespace Radar_Project
         //for simulation array
         int[,] tg;
         int[] simTargetIndex;
-        double oldDistance = 0;
-
+        double old_dict1, old_dict2 = 0;
+        bool flag1, flag2;
+        
         public MainWindow()
         {
             InitializeComponent();
-            
-            SimulationValues();
 
-            
+            targetList.ItemsSource = radarControl.Targets;
+
+            SimulationValues();
             
         }
 
         
-
+      
         private void btn_Click(object sender, RoutedEventArgs e)
         {
             radarControl.StopAnimation();
             radarControl.SectorScan(0, 45.0);
             radarControl.StartAnimation();
-
-            //radarControl.Radar.DrawTargets();
-
 
         }
 
@@ -44,6 +43,7 @@ namespace Radar_Project
         private void SimulationValues()
         {
             simTargetIndex = new int[6];
+            simTargetIndex[1] = 450;
 
             //for simulation array
             tg = new int[500,2]
@@ -548,44 +548,92 @@ namespace Radar_Project
             {30, 5}, //497
             {29, 4}, //498
             {29, 1} //499
-            };
+            };           
 
             timer = new DispatcherTimer();
             timer.Tick += Timer_Tick;
-            timer.Interval = new TimeSpan(1000000);
+            timer.Interval = new TimeSpan(1000000);              
             timer.Start();
         }
         private void Timer_Tick(object sender, EventArgs e)
         {
-            CreateTargets();
+            
+            CreateTargetOne();
+
+            CreateTargetTwo();
+
+           
+        }
+
+        private void btnConnect_Click(object sender, RoutedEventArgs e)
+        {
+            IPAddress ip_address;
+            bool ip_flag = IPAddress.TryParse(txtboxIP.Text,out ip_address );
+            Int16 port;
+            bool port_flag = Int16.TryParse(txtboxPort.Text, out port);
+           
+               
+            if (!ip_flag)
+                MessageBox.Show("Please make sure to write right IP adress");
+            else if(!port_flag)
+                MessageBox.Show("Please make sure to write right port");
+            else
+                radarControl.ConnectRadar(ip_address.ToString(), port);
 
         }
-        public void CreateTargets()
-        {
-            
 
-            CircleRadarItem target = new CircleRadarItem(1);           
+        private void btnDisconnect_Click(object sender, RoutedEventArgs e)
+        {
+            radarControl.Disconnect();
+        }
+
+        private void CreateTargetOne( )
+        {           
+
+            Target target = new Target(1);
             target.Depart = false;
             target.Azimuth = tg[simTargetIndex[0], 1];
             target.Distance = tg[simTargetIndex[0], 0];
 
-            if (target.Distance < oldDistance)
-            {
-                target.Approach = true;
-                Debug.WriteLine("{0} < {1}", target.Distance, oldDistance);
-            }
-               
-            else
-                target.Approach = false;
+                if (target.Distance < old_dict1)
+                {
+                    flag1 = true;
+                   
+                }
+                else if (target.Distance > old_dict1)
+                    flag1 = false;
 
-            oldDistance = target.Distance;
+                target.Approach = flag1;
+                old_dict1 = target.Distance;
+
+                radarControl.AddItem(target);
+
+                if ((++simTargetIndex[0]) >= 500)
+                    simTargetIndex[0] = 0;
+        }
+        private void CreateTargetTwo()
+        {            
+
+            Target target = new Target(2);
+            target.Depart = false;
+            target.Azimuth = tg[simTargetIndex[1], 1];
+            target.Distance = tg[simTargetIndex[1], 0];
+
+            if (target.Distance < old_dict2)
+            {
+                flag2 = true;
+
+            }
+            else if (target.Distance > old_dict2)
+                flag2 = false;
+
+            target.Approach = flag2;
+            old_dict2 = target.Distance;
 
             radarControl.AddItem(target);
 
-            if ((++simTargetIndex[0]) >= 500) 
-                simTargetIndex[0] = 0;
-
-
+            if ((--simTargetIndex[1]) <= 50)
+                simTargetIndex[1] = 450;
 
         }
 

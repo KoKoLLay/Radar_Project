@@ -12,6 +12,8 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using System.Globalization;
+using System.Collections.ObjectModel;
+
 
 namespace Radar_Project.Controls
 {
@@ -21,7 +23,7 @@ namespace Radar_Project.Controls
     public partial class RadarControl : UserControl , INotifyPropertyChanged
     {
         private readonly Storyboard storyboard;
-        private readonly List<RadarItem> radarItemList;
+        //private readonly List<RadarItem> radarItemList;
         private NsrRadar nsrRadar;
         private Int32 _range;
         private Double _angle;
@@ -31,9 +33,13 @@ namespace Radar_Project.Controls
         private Double _deltaAngle = 45;
         private Point _center;
         private DrawingGroup _dg;
-        private List<RadarItem> _radarTargets;
+        private ObservableCollection<ITarget> _radarTargets;
+        public event PropertyChangedEventHandler PropertyChanged;
+        private bool trackFlag;
 
-        public event PropertyChangedEventHandler PropertyChanged;        
+        private Pen pen;
+        private List<Point> tr_center_ls; 
+        private List<int> id_ls;        
 
         public Int32 Range
         {
@@ -44,8 +50,7 @@ namespace Radar_Project.Controls
                 else throw new ArgumentOutOfRangeException();
             }
         }
-
-       public Double Angle { get => _angle;
+        public Double Angle { get => _angle;
             set
             {
                 _angle = value;
@@ -53,14 +58,12 @@ namespace Radar_Project.Controls
               
             }
         }
-
         public String Status { get => _status; set
             {
                 _status = value;
                 NotifyPropertyChanged("Status");
             } }
-
-        public List<RadarItem> Targets
+        public ObservableCollection<ITarget> Targets
         {
             get => _radarTargets;
             set
@@ -73,10 +76,23 @@ namespace Radar_Project.Controls
                    
 
             }
+        }        
+        public  Brush RadarBrush { get => _brush; set { _brush = value; _pen = new Pen(_brush, 1); } }
+        public Boolean TrackFlag { get => trackFlag;
+            set
+            {
+                if (trackFlag != value)
+                {
+                    trackFlag = value;
+                    NotifyPropertyChanged("TrackFlag");
+                }
+                   
+
+            }
         }
 
-        
-        public  Brush RadarBrush { get => _brush; set { _brush = value; _pen = new Pen(_brush, 1); } }
+       
+
 
         //=================================================== Constructor ===================================================
 
@@ -84,24 +100,21 @@ namespace Radar_Project.Controls
         {
             InitializeComponent();
 
-            NsrSdk.Instance.Init(9000, false);
-            NsrSdk.Instance.Timeout = 3000;
-            NsrSdk.Instance.TargetDetect += Radar_TargetDetect;
 
-            storyboard = new Storyboard();
-            radarItemList = new List<RadarItem>();
-
+            storyboard = new Storyboard();   
+            pen = new Pen(Brushes.Red, 1);
+            tr_center_ls = new List<Point>();
+            id_ls = new List<int>();
             _range = 100;
             _dg = new DrawingGroup();
-            _radarTargets = new List<RadarItem>();
-
+            _radarTargets = new ObservableCollection<ITarget>();
             RadarBrush = new SolidColorBrush((Color)(ColorConverter.ConvertFromString("#42ff00")));
 
             DataContext = this;            
 
-            CreateAnimation();              //Creating Animation Object
+           // CreateAnimation();              //Creating Animation Object
 
-            StartAnimation();
+           // StartAnimation();
 
             
 
@@ -136,30 +149,9 @@ namespace Radar_Project.Controls
         public void StopAnimation()
         {
             storyboard.Stop(this);
-        }
+        }     
 
-        public Point AzE12XY(Double azimuth, Double distance)
-        {
-            var Hand = (RenderSize.Height / 2);
-            var dd = Hand / _range;
-            var dis = (Double)(dd * distance);
-            Double x, y;
-
-            if (azimuth >= 0 && azimuth <= 180)
-            {
-                x = _center.X + (Double)(dis * Math.Sin(Math.PI * azimuth / 180));
-                y = _center.Y - (Double)(dis * Math.Cos(Math.PI * azimuth / 180));
-            }
-            else
-            {
-                x = _center.X - (Double)(dis * -Math.Sin(Math.PI * azimuth / 180));
-                y = _center.Y - (Double)(dis * Math.Cos(Math.PI * azimuth / 180));
-            }
-
-            return new Point(x, y);
-        }
-
-        public void AddItem(RadarItem item)
+        public void AddItem(ITarget item)
         {
             Boolean bFlag = true;
 
@@ -176,22 +168,17 @@ namespace Radar_Project.Controls
                 _radarTargets.Add(item);
 
             DrawTargets();
-        }
-        public void DrawTargets()
-        {
-            foreach (var target in _radarTargets)
-                target.DrawTarget(this, _dg);            
-        }
-
-      
-
+        }      
        
-        public void ConnectRadar()
-        {          
+        public void ConnectRadar(String ip_address, int port)
+        {      
 
+            NsrSdk.Instance.Init(9000, false);
+            NsrSdk.Instance.Timeout = 3000;
+            NsrSdk.Instance.TargetDetect += Radar_TargetDetect;
             try
             {
-                nsrRadar = NsrSdk.Instance.CreateRadar("192.168.10.121", 9600);
+                nsrRadar = NsrSdk.Instance.CreateRadar(ip_address, port);
                 nsrRadar.Connect();
             }
             catch(RadarException ex)
@@ -201,7 +188,7 @@ namespace Radar_Project.Controls
             }
 
             if (nsrRadar.Online)
-                Status = "Connected";
+                Status = "Radar is Connected";
 
         }
 
@@ -310,6 +297,108 @@ namespace Radar_Project.Controls
             }
         }
 
+        private Point AzE12XY(Double azimuth, Double distance)
+        {
+            var Hand = (RenderSize.Height / 2);
+            var dd = Hand / _range;
+            var dis = (Double)(dd * distance);
+            Double x, y;
+
+            if (azimuth >= 0 && azimuth <= 180)
+            {
+                x = _center.X + (Double)(dis * Math.Sin(Math.PI * azimuth / 180));
+                y = _center.Y - (Double)(dis * Math.Cos(Math.PI * azimuth / 180));
+            }
+            else
+            {
+                x = _center.X - (Double)(dis * -Math.Sin(Math.PI * azimuth / 180));
+                y = _center.Y - (Double)(dis * Math.Cos(Math.PI * azimuth / 180));
+            }
+
+            return new Point(x, y);
+        }
+
+        private void DrawTargets()
+        {
+
+            using (var dc = _dg.Open())
+            {
+                foreach (var item in _radarTargets)
+                {
+                    //==================== for target =================================
+                    Point cp = AzE12XY(item.Azimuth, item.Distance);
+                    Point center = new Point((cp.X), (cp.Y));
+                    if (!item.Approach)
+                        dc.DrawEllipse(Brushes.Green, new Pen(Brushes.Yellow, 1), new Point(center.X, center.Y), 5, 5);
+                    else
+                        dc.DrawEllipse(Brushes.Red, new Pen(Brushes.Yellow, 1), new Point(center.X, center.Y), 5, 5);
+
+                    if (trackFlag)
+                    {
+                        //=================== for trace =====================================
+                        Point tr_center = new Point(cp.X - (3 / 2), cp.Y - 3 / 2);
+                        tr_center_ls.Add(tr_center);
+                        id_ls.Add(item.ID);
+
+                        List<Point> lstFinal = new List<Point>();
+                        if (tr_center_ls.Count > 1)
+                        {
+                            if (id_ls.Contains(item.ID))
+                            {
+                                for (int i = 0; i < id_ls.Count; i++)
+                                {
+                                    if (id_ls[i] == item.ID)
+                                    {
+                                        if (lstFinal.Count > 0)
+                                        {
+                                            int t = lstFinal.Count - 1;
+                                            if ((Math.Abs((tr_center_ls[i].X) - (lstFinal[t].X)) < 30) &&
+                                                (Math.Abs((tr_center_ls[i].Y) - (lstFinal[t].Y)) < 30))
+                                            {
+                                                lstFinal.Add(tr_center_ls[i]);
+                                            }
+                                        }
+                                        else
+                                        {
+                                            lstFinal.Add(tr_center_ls[i]);
+                                        }
+                                    }
+                                    else if (id_ls[i] < item.ID - 10)
+                                    {
+                                        id_ls.Remove(id_ls[i]);
+                                        tr_center_ls.Remove(tr_center_ls[i]);
+                                    }
+                                }
+
+                                if (item.Approach)
+                                    pen.Brush = Brushes.Red;
+
+
+
+
+                                for (int i = 0; i < lstFinal.Count - 1; i++)
+                                {
+                                    try
+                                    {
+                                        dc.DrawLine(pen, lstFinal[i], lstFinal[i + 1]);
+                                    }
+                                    catch (ArgumentOutOfRangeException e)
+                                    {
+
+                                        MessageBox.Show(e.Message);
+                                    }
+                                }
+                            }
+
+                        }
+                    }
+
+                   
+                }
+
+            }
+        }
+       
         //========================================================= Override Methods =====================================================================
         /// <summary>
         /// Rendering Radar Ring, Angle and Sectors

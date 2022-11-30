@@ -3,7 +3,7 @@ using System.Windows.Media;
 
 namespace Radar_Project.Controls
 {
-    public interface RadarItem : IComparable<RadarItem>
+    public interface ITarget : IComparable<ITarget>
     {
         int ID { get; }
         double Azimuth { get; set; }
@@ -13,7 +13,7 @@ namespace Radar_Project.Controls
         bool Depart { get; set; }
         DateTime Created { get; }
 
-        void DrawTarget(RadarControl radar, DrawingGroup dg);
+       
 
 
     }
