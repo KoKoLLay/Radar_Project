@@ -13,7 +13,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using System.Globalization;
 using System.Collections.ObjectModel;
-
+using System.Windows.Threading;
 
 namespace Radar_Project.Controls
 {
@@ -26,7 +26,7 @@ namespace Radar_Project.Controls
         //private readonly List<RadarItem> radarItemList;
         private NsrRadar nsrRadar;
         private Int32 _range;
-        private Double _angle;
+        private Double _cal;
         private string _status;
         private Pen _pen;
         private Brush _brush;
@@ -35,8 +35,7 @@ namespace Radar_Project.Controls
         private DrawingGroup _dg;
         private ObservableCollection<ITarget> _radarTargets;
         public event PropertyChangedEventHandler PropertyChanged;
-        private bool trackFlag;
-
+        private bool trackFlag;       
         private Pen pen;
         private List<Point> tr_center_ls; 
         private List<int> id_ls;        
@@ -50,11 +49,14 @@ namespace Radar_Project.Controls
                 else throw new ArgumentOutOfRangeException();
             }
         }
-        public Double Angle { get => _angle;
+        public Double Cal { get => _cal; 
             set
             {
-                _angle = value;
-                NotifyPropertyChanged("Angle");
+                if (_cal != value)
+                {
+                    _cal = value;
+                    NotifyPropertyChanged("Cal");
+                }              
               
             }
         }
@@ -100,34 +102,35 @@ namespace Radar_Project.Controls
         {
             InitializeComponent();
 
-
+            
             storyboard = new Storyboard();   
             pen = new Pen(Brushes.Red, 1);
             tr_center_ls = new List<Point>();
             id_ls = new List<int>();
-            _range = 100;
+           
             _dg = new DrawingGroup();
             _radarTargets = new ObservableCollection<ITarget>();
             RadarBrush = new SolidColorBrush((Color)(ColorConverter.ConvertFromString("#42ff00")));
 
             DataContext = this;            
 
-           // CreateAnimation();              //Creating Animation Object
-
-           // StartAnimation();
-
-            
+            CreateAnimation();              //Creating Animation Object            
 
         }
 
+
         //=========================================================== Public Methods ================================================================
 
-        public void SectorScan(Double from, Double to)
+        public void SectorScan( )
         {
+            storyboard.Stop(this);
+
             var da = (DoubleAnimation)storyboard.Children[0];
-            da.From = from;
-            da.To = to;            
-            da.Duration = new TimeSpan(0, 0, 2);            
+            da.From = _cal-45;
+            da.To = _cal+45;            
+            da.Duration = new TimeSpan(0, 0, 2);
+
+            storyboard.Begin(this, true);
 
         }
 
@@ -138,17 +141,18 @@ namespace Radar_Project.Controls
         {
             var degrees = Enumerable.Range(1, 300).ToList();
             var interval = 100;
-            _ = degrees.ForEachWithDelay(i => Task.Run(() => { Angle = Convert.ToDouble(i); Debug.WriteLine(Angle); }), interval);
+            _ = degrees.ForEachWithDelay(i => Task.Run(() => { Cal = Convert.ToDouble(i); Debug.WriteLine(Cal); }), interval);
         }
 
         public void StartAnimation()
         {
-            storyboard.Begin(this);
+            storyboard.Begin(this,true);
         }
 
         public void StopAnimation()
-        {
+        {          
             storyboard.Stop(this);
+            
         }     
 
         public void AddItem(ITarget item)
@@ -167,15 +171,17 @@ namespace Radar_Project.Controls
             if (bFlag)
                 _radarTargets.Add(item);
 
-            DrawTargets();
+            this.Dispatcher.BeginInvoke(new Action(() => DrawTargets()));
         }      
        
-        public void ConnectRadar(String ip_address, int port)
+        public bool ConnectRadar(String ip_address, int port)
         {      
 
             NsrSdk.Instance.Init(9000, false);
             NsrSdk.Instance.Timeout = 3000;
             NsrSdk.Instance.TargetDetect += Radar_TargetDetect;
+            NsrSdk.Instance.StartReceiveBroadcast(RadarBroadcast);
+            
             try
             {
                 nsrRadar = NsrSdk.Instance.CreateRadar(ip_address, port);
@@ -188,21 +194,33 @@ namespace Radar_Project.Controls
             }
 
             if (nsrRadar.Online)
+            {
                 Status = "Radar is Connected";
+                return true;
+            }
 
-        }
-
-        
+            return false;
+        }        
         public void Disconnect()
         {
             if (nsrRadar.Online)
                 nsrRadar.DisConnect();
 
+            nsrRadar = null;
+            NsrSdk.Instance.CleanUp();
+
             Status = "Disconnected";
 
         }
-        
+        public void ClearPPITargets()
+        {
+            using (var dc = _dg.Open())
+            {
+                //do nothing...
+            }
+        }
 
+       
         //=========================================================== Private Methods ================================================================
         private void NotifyPropertyChanged(String info)
         {
@@ -284,17 +302,39 @@ namespace Radar_Project.Controls
             foreach(var item in targetList.Targets)
             {
                 int id = (int)item.Id;
-                int az;
 
-                if (item.AzimuthAngle < 0)
+                Target target = new Target(id);
+                target.Azimuth = item.AzimuthAngle;
+
+                // north offset 
+                if (_cal < 0)
                 {
-                    az = (int)(360 + item.AzimuthAngle);
+                    target.Azimuth = target.Azimuth + (int)(360.0 + _cal);
                 }
                 else
-                {
-                    az = (int)item.AzimuthAngle;
-                }
+                    target.Azimuth += (int)_cal;
+
+                target.Distance = item.Distance;
+                target.Speed = item.SpeedY;               
+               
+                if(item.SpeedY < 0 )
+                    target.Approach = true;  
+                else
+                    target.Approach = false;
+
+                this.AddItem(target);
+
+               
+
             }
+        }
+
+        private void RadarBroadcast(NsrRadar radar, ref RVS_PARAM_BROADCAST info)
+        {
+            //MessageBox.Show(info.ToString());
+            _radarTargets.Clear();
+            this.Dispatcher.BeginInvoke(new Action(() => DrawTargets()));
+
         }
 
         private Point AzE12XY(Double azimuth, Double distance)
@@ -317,10 +357,8 @@ namespace Radar_Project.Controls
 
             return new Point(x, y);
         }
-
         private void DrawTargets()
         {
-
             using (var dc = _dg.Open())
             {
                 foreach (var item in _radarTargets)
@@ -393,11 +431,15 @@ namespace Radar_Project.Controls
                         }
                     }
 
-                   
+
                 }
 
             }
-        }
+
+            
+        }       
+
+      
        
         //========================================================= Override Methods =====================================================================
         /// <summary>
@@ -405,9 +447,9 @@ namespace Radar_Project.Controls
         /// </summary>
         /// <param name="dc"></param>
         protected override void OnRender(DrawingContext dc)
-        {
+        {            
             dc.DrawDrawing(_dg);
-
+            
             int step = (int)(360 / _deltaAngle);
 
             _center = new Point(RenderSize.Width / 2, RenderSize.Height / 2);
@@ -442,6 +484,7 @@ namespace Radar_Project.Controls
 
                 dc.DrawText(dis_txt, new Point(x, y));
             }
+            
         }
 
        

@@ -9,7 +9,7 @@ namespace Radar_Project.Controls
     {
         int _id;
         double _distance;
-        double _azimuth;
+        double _azimuth, _speed;
         double _elevation;
         bool _depart;
         bool _approach;
@@ -23,12 +23,10 @@ namespace Radar_Project.Controls
             set
             {
                 _azimuth = value;
-                while (_azimuth < 0)
-                {
-                    _azimuth += 360;
 
-                }
-                if (_azimuth >= 360)
+                if (_azimuth < 0)                
+                    _azimuth += 360;                
+                else if (_azimuth >= 360)
                     _azimuth %= 360;
             }
         }
@@ -38,17 +36,13 @@ namespace Radar_Project.Controls
         public bool Depart { get => _depart; set => _depart = value; }
         public DateTime Created { get => _created; set => _created = value; }
 
+        public double Speed { get => _speed; set => _speed = value; }
         
         public Target(int id)
         {
             _id = id;          
 
         }
-       
-        static List<Point> tr_center_ls = new List<Point>();
-        static List<int> id_ls = new List<int>();
-
-
 
         public int CompareTo(ITarget other)
         {

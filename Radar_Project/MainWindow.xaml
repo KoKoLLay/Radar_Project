@@ -7,7 +7,7 @@
         xmlns:Controls="clr-namespace:Radar_Project.Controls" x:Class="Radar_Project.MainWindow"
         xmlns:xceed ="clr-namespace:Xceed.Wpf.Toolkit;assembly=Xceed.Wpf.Toolkit"
         mc:Ignorable="d"
-        Title="MainWindow" Height="650" Width="900" Background="Black">
+        Title="MainWindow" Height="650" Width="930" Background="Black" Closed="Window_Closed">
 
    
     
@@ -23,9 +23,9 @@
 
         </Grid.RowDefinitions>
 
-        <Controls:RadarControl x:Name="radarControl" Grid.Row="0" Grid.RowSpan="2" Grid.Column="0"  Height="500" Margin="15" Width="500"/>
+        <Controls:RadarControl x:Name="radarControl" Grid.Row="0" Grid.RowSpan="2" Grid.Column="0"  Height="500" Margin="25" Width="500"/>
         
-        <ListView x:Name="targetList" Grid.Row="0" Grid.Column="1" ScrollViewer.HorizontalScrollBarVisibility="Disabled" >
+        <ListView x:Name="targetsListView" Grid.Row="0" Grid.Column="1" ScrollViewer.HorizontalScrollBarVisibility="Disabled" >
             <ListView.ItemContainerStyle>
                 <Style TargetType="ListViewItem">
                     <Setter Property="HorizontalContentAlignment" Value="Center"/>
@@ -34,15 +34,19 @@
             <ListView.View>            
                 <GridView>
                     <GridViewColumn Header="ID" DisplayMemberBinding="{Binding Path=ID}" Width="50" />
-                    <GridViewColumn Header="Distance(m)" DisplayMemberBinding="{Binding Path=Distance}" Width="100"/>
-                    <GridViewColumn Header="Azimuth(°)" DisplayMemberBinding="{Binding Path=Azimuth}" Width="100"/>
-                    <GridViewColumn Header="Velocity(m/s)" DisplayMemberBinding="{Binding Path=Velocity}" Width="100"/>
+                    <GridViewColumn Header="Distance" DisplayMemberBinding="{Binding Path=Distance, StringFormat='{}{0}m'}" Width="100"/>
+                    <GridViewColumn Header="Azimuth" DisplayMemberBinding="{Binding Path=Azimuth,StringFormat='{}{0}°'}" Width="100"/>
+                    <GridViewColumn Header="Velocity" DisplayMemberBinding="{Binding Path=Speed,StringFormat='{}{0}m/s'}" Width="100"/>
                 </GridView>
             </ListView.View>
         </ListView>
 
        
         <Grid x:Name="controlBox" Grid.Row="1" Grid.Column="1" Height="300" Background="AliceBlue">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
+            </Grid.ColumnDefinitions>
             
             <Grid.RowDefinitions>
                     <RowDefinition Height="120"/>
@@ -50,7 +54,7 @@
                     
             </Grid.RowDefinitions>
 
-            <GroupBox x:Name="Connect" Header="Connect to Radar" Grid.Row="0"  BorderBrush="Black" Margin="5">
+            <GroupBox x:Name="Setting1" Header="Radar Mode" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" BorderBrush="Black" Margin="5">
                 <Grid Margin="5">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition/>
@@ -58,21 +62,52 @@
                     </Grid.ColumnDefinitions>
 
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="35"/>
+                        <RowDefinition />
                         <RowDefinition />                       
                     </Grid.RowDefinitions>
                     
-                    <xceed:WatermarkTextBox x:Name="txtboxIP" Grid.Row="0" Grid.Column="0" Watermark="IP Address" Width="150" VerticalContentAlignment="Center"/>
-                    <xceed:WatermarkTextBox x:Name="txtboxPort" Grid.Row="0" Grid.Column="1" Watermark="Port" Width="150" VerticalContentAlignment="Center"/>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Grid.Row="1" Grid.Column="0"  Grid.ColumnSpan="2" Margin="0,15,0,0">
-                        <Button x:Name="btnConnect"  Content="Connect" Width="75" Click="btnConnect_Click"/>
-                        <Button x:Name="btnDisconnect" Content="Disconnect" Width="75" Margin="5,0,5,0" Click="btnDisconnect_Click"/>
+                    <xceed:WatermarkTextBox x:Name="txtboxIP" Grid.Row="0" Grid.Column="0" Height="25" Watermark="IP Address" Width="150" VerticalContentAlignment="Center"/>
+                    <xceed:WatermarkTextBox x:Name="txtboxPort" Grid.Row="0" Grid.Column="1" Height="25" Watermark="Port" Width="150" VerticalContentAlignment="Center"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Grid.Row="1" Grid.Column="0"  Grid.ColumnSpan="2" Margin="0,5,0,0">
+                        <Button x:Name="btnConnect"  Content="Connect" Width="75" Height="25" Click="btnRadarConnect_Click"/>
+                        <Button x:Name="btnDisconnect" Content="Disconnect" Width="75" Height="25" Margin="5,0,5,0" Click="btnRadarDisconnect_Click"/>
                     </StackPanel>                   
                 </Grid>                
             </GroupBox>
 
-            <GroupBox x:Name="Scope" Header="Scope Control" Grid.Row="1" BorderBrush="Black" Margin="5">
-                
+            <GroupBox x:Name="Setting2" Header="PPI Control" Grid.Row="1" BorderBrush="Black" Margin="5" >
+                <Grid Margin="5">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition/>
+                        <RowDefinition/>
+                        <RowDefinition />
+                    </Grid.RowDefinitions>
+                    <Label Content="Range(m)" Grid.Row="0" Grid.Column="0" VerticalAlignment="Center"/>
+                    <Label Content="North Offset(°)" Grid.Row="1" Grid.Column="0" VerticalAlignment="Center"/>
+                    <ComboBox x:Name="cmbRange" Grid.Row="0" Grid.Column="1" SelectedIndex="0" Height="25" VerticalContentAlignment="Center">
+                        <ComboBoxItem Content="100"/>
+                        <ComboBoxItem Content="200"/>
+                        <ComboBoxItem Content="300"/>
+                        <ComboBoxItem Content="400"/>
+                        <ComboBoxItem Content="500"/>
+                    </ComboBox>
+                    <xceed:WatermarkTextBox x:Name="txtboxNorth" Grid.Row="1" Grid.Column="1" Watermark="0 - 359" Height="25" VerticalContentAlignment="Center"/>
+                    <Button x:Name="btnSet" Grid.Row="2" Grid.Column="1" Content="Set" HorizontalAlignment="Right" Width="65"  Height="25" Click="btnSet_Click" />
+                </Grid>
+            </GroupBox>
+
+            <GroupBox x:Name="Setting3" Header="Simulation Mode" Grid.Column="1" Grid.Row="1" BorderBrush="Black" Margin="5" Height="70" VerticalAlignment="Top">
+               <StackPanel Orientation="Horizontal" >
+                  <Button x:Name="btnStart" Content="Start" Width="65" Height="25" Margin="10,5,5,5" Click="btnSimStart_Click"/>
+                  <Button x:Name="btnStop" Content="Stop" Width="65" Height="25" Margin="5" Click="btnSimStop_Click"/>
+                </StackPanel>
+                   
+                    
+               
             </GroupBox>
 
 

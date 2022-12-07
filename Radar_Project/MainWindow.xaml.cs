@@ -1,9 +1,8 @@
 ﻿using Radar_Project.Controls;
 using System;
+using System.Net;
 using System.Windows;
 using System.Windows.Threading;
-using System.Diagnostics;
-using System.Net;
 
 namespace Radar_Project
 {
@@ -23,21 +22,17 @@ namespace Radar_Project
         {
             InitializeComponent();
 
-            targetList.ItemsSource = radarControl.Targets;
+            targetsListView.ItemsSource = radarControl.Targets;
 
-            SimulationValues();
-            
-        }
+            btnStop.IsEnabled = false;
+            btnDisconnect.IsEnabled = false;
 
-        
-      
-        private void btn_Click(object sender, RoutedEventArgs e)
-        {
-            radarControl.StopAnimation();
-            radarControl.SectorScan(0, 45.0);
-            radarControl.StartAnimation();
+            radarControl.Range = int.Parse(cmbRange.Text.ToString());   
 
         }
+
+
+
 
         #region Simulation
         private void SimulationValues()
@@ -565,7 +560,7 @@ namespace Radar_Project
            
         }
 
-        private void btnConnect_Click(object sender, RoutedEventArgs e)
+        private void btnRadarConnect_Click(object sender, RoutedEventArgs e)
         {
             IPAddress ip_address;
             bool ip_flag = IPAddress.TryParse(txtboxIP.Text,out ip_address );
@@ -578,13 +573,94 @@ namespace Radar_Project
             else if(!port_flag)
                 MessageBox.Show("Please make sure to write right port");
             else
-                radarControl.ConnectRadar(ip_address.ToString(), port);
+            {
+               var status = radarControl.ConnectRadar(ip_address.ToString(), port);
+
+               if (status)
+                {
+                    ConnectButtonIsEnable(false);
+                    radarControl.StartAnimation();
+                }
+            }
+               
 
         }
 
-        private void btnDisconnect_Click(object sender, RoutedEventArgs e)
+        private void btnRadarDisconnect_Click(object sender, RoutedEventArgs e)
         {
             radarControl.Disconnect();
+            radarControl.StopAnimation();
+            ConnectButtonIsEnable(true);
+            
+        }
+
+        private void btnSimStart_Click(object sender, RoutedEventArgs e)
+        {
+            
+
+            SimulationValues();
+
+            radarControl.StartAnimation();
+
+            SimButtonIsEnable(true);
+        }
+
+        private void btnSimStop_Click(object sender, RoutedEventArgs e)
+        {
+            radarControl.StopAnimation();
+
+            timer.Stop();
+            timer = null;
+            
+            targetsListView.ItemsSource = null;
+            targetsListView.Items.Clear();
+            radarControl.Targets.Clear();
+            
+            radarControl.ClearPPITargets();
+
+            SimButtonIsEnable(false);
+            
+        }
+
+        private void SimButtonIsEnable(bool flag)
+        {
+            btnStop.IsEnabled = flag;
+            btnStart.IsEnabled = !flag;
+        }
+
+        private void ConnectButtonIsEnable(bool flag)
+        {
+            btnConnect.IsEnabled = flag;
+            btnDisconnect.IsEnabled = !flag;
+        }
+
+        private void btnSet_Click(object sender, RoutedEventArgs e)
+        {
+            var range = int.Parse(cmbRange.Text.ToString());
+            if(radarControl.Range!= range)
+            {
+                radarControl.Range = range;
+                
+                radarControl.InvalidateVisual();    //Invalidates the rendering of the element, and forces a complete new layout pass. 
+                                                    //OnRender(DrawingContext) is called after the layout cycle is completed.
+            }
+            double cal;
+
+            var cal_flag = double.TryParse(txtboxNorth.Text,out cal);
+            if (cal < 360 && cal >= 0)
+            {
+                radarControl.Cal = cal;
+                
+                radarControl.SectorScan();
+            }
+            else
+                MessageBox.Show("North Calibration should be 0 to 359 !!!");
+        }
+
+        private void Window_Closed(object sender, EventArgs e)
+        {
+            if(btnDisconnect.IsEnabled == true)
+                radarControl.Disconnect();
         }
 
         private void CreateTargetOne( )
