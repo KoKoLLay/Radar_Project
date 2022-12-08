@@ -16,23 +16,107 @@ namespace Radar_Project
         int[,] tg;
         int[] simTargetIndex;
         double old_dict1, old_dict2 = 0;
-        bool flag1, flag2;
-        
+        bool flag1, flag2;        
+
         public MainWindow()
         {
-            InitializeComponent();
+            InitializeComponent();           
 
-            targetsListView.ItemsSource = radarControl.Targets;
+            targetsListView.ItemsSource = radarControl.Targets;            
 
-            btnStop.IsEnabled = false;
-            btnDisconnect.IsEnabled = false;
+            btnSimStop.IsEnabled = false;
+            btnRadarStop.IsEnabled = false;
+            simMode.IsEnabled = false;
 
-            radarControl.Range = int.Parse(cmbRange.Text.ToString());   
+            radarControl.Range = int.Parse(cmbRange.Text.ToString());
+            radarControl.PropertyChanged += RadarControl_PropertyChanged;
+        }
+
+        private void RadarControl_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+           if(e.PropertyName=="Online" && radarControl.Online)
+           {                 
+                //RadarStartBtnIsEnable(false);
+           }
+        }
+
+        private void RadarStartBtnIsEnable(bool flag)
+        {
+            btnRadarStart.IsEnabled = flag;
+            btnRadarStop.IsEnabled = !flag;
+        }
+
+        private void btnSet_Click(object sender, RoutedEventArgs e)
+        {
+            var range = int.Parse(cmbRange.Text.ToString());
+            if (radarControl.Range != range)
+            {
+                radarControl.Range = range;
+
+                radarControl.InvalidateVisual();    //Invalidates the rendering of the element, and forces a complete new layout pass. 
+                                                    //OnRender(DrawingContext) is called after the layout cycle is completed.
+            }
+            double cal;
+
+            var cal_flag = double.TryParse(txtboxNorth.Text, out cal);
+            if (cal < 360 && cal >= 0)
+            {
+                radarControl.Cal = cal;
+
+                radarControl.SectorScan();
+            }
+            else
+                MessageBox.Show("North Calibration should be 0 to 359 !!!");
+        }
+
+        private void Window_Closed(object sender, EventArgs e)
+        {
+            if (btnRadarStop.IsEnabled == true)
+                radarControl.Disconnect();
+        }
+
+        private void btnRadarStart_Click(object sender, RoutedEventArgs e)
+        {
+            radarControl.CreateRadarInstance();
+            RadarStartBtnIsEnable(false);
 
         }
 
+        private void btnRadarStop_Click(object sender, RoutedEventArgs e)
+        {
+            radarControl.Disconnect();
+            radarControl.StopAnimation();
+            RadarStartBtnIsEnable(true);
+        }
 
+        private void choiceMode_Changed(object sender, RoutedEventArgs e)
+        {
+            if (!this.IsInitialized)
+                return;
 
+            if (rbtn_one.IsChecked.Value)
+            {
+                simMode.IsEnabled = false;
+                radarMode.IsEnabled = true;
+
+                if (timer != null)
+                    btnSimStop_Click(null, null);
+            }
+            else
+            {
+                simMode.IsEnabled = true;
+                radarMode.IsEnabled = false;
+
+                if(radarControl.Online)
+                    btnRadarStop_Click(null,null);
+            }
+
+        }
+
+        private void UpdateListView()
+        {
+            this.targetsListView.ItemsSource = radarControl.Targets;
+        }
 
         #region Simulation
         private void SimulationValues()
@@ -558,51 +642,17 @@ namespace Radar_Project
             CreateTargetTwo();
 
            
-        }
-
-        private void btnRadarConnect_Click(object sender, RoutedEventArgs e)
-        {
-            IPAddress ip_address;
-            bool ip_flag = IPAddress.TryParse(txtboxIP.Text,out ip_address );
-            Int16 port;
-            bool port_flag = Int16.TryParse(txtboxPort.Text, out port);
-           
-               
-            if (!ip_flag)
-                MessageBox.Show("Please make sure to write right IP adress");
-            else if(!port_flag)
-                MessageBox.Show("Please make sure to write right port");
-            else
-            {
-               var status = radarControl.ConnectRadar(ip_address.ToString(), port);
-
-               if (status)
-                {
-                    ConnectButtonIsEnable(false);
-                    radarControl.StartAnimation();
-                }
-            }
-               
-
-        }
-
-        private void btnRadarDisconnect_Click(object sender, RoutedEventArgs e)
-        {
-            radarControl.Disconnect();
-            radarControl.StopAnimation();
-            ConnectButtonIsEnable(true);
-            
-        }
+        }      
 
         private void btnSimStart_Click(object sender, RoutedEventArgs e)
         {
+            UpdateListView();
             
-
             SimulationValues();
 
             radarControl.StartAnimation();
 
-            SimButtonIsEnable(true);
+            SimBtnIsEnable(true);
         }
 
         private void btnSimStop_Click(object sender, RoutedEventArgs e)
@@ -612,55 +662,21 @@ namespace Radar_Project
             timer.Stop();
             timer = null;
             
+            
             targetsListView.ItemsSource = null;
             targetsListView.Items.Clear();
             radarControl.Targets.Clear();
             
             radarControl.ClearPPITargets();
 
-            SimButtonIsEnable(false);
+            SimBtnIsEnable(false);
             
         }
 
-        private void SimButtonIsEnable(bool flag)
+        private void SimBtnIsEnable(bool flag)
         {
-            btnStop.IsEnabled = flag;
-            btnStart.IsEnabled = !flag;
-        }
-
-        private void ConnectButtonIsEnable(bool flag)
-        {
-            btnConnect.IsEnabled = flag;
-            btnDisconnect.IsEnabled = !flag;
-        }
-
-        private void btnSet_Click(object sender, RoutedEventArgs e)
-        {
-            var range = int.Parse(cmbRange.Text.ToString());
-            if(radarControl.Range!= range)
-            {
-                radarControl.Range = range;
-                
-                radarControl.InvalidateVisual();    //Invalidates the rendering of the element, and forces a complete new layout pass. 
-                                                    //OnRender(DrawingContext) is called after the layout cycle is completed.
-            }
-            double cal;
-
-            var cal_flag = double.TryParse(txtboxNorth.Text,out cal);
-            if (cal < 360 && cal >= 0)
-            {
-                radarControl.Cal = cal;
-                
-                radarControl.SectorScan();
-            }
-            else
-                MessageBox.Show("North Calibration should be 0 to 359 !!!");
-        }
-
-        private void Window_Closed(object sender, EventArgs e)
-        {
-            if(btnDisconnect.IsEnabled == true)
-                radarControl.Disconnect();
+            btnSimStop.IsEnabled = flag;
+            btnSimStart.IsEnabled = !flag;
         }
 
         private void CreateTargetOne( )

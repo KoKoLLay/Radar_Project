@@ -35,7 +35,7 @@ namespace Radar_Project.Controls
         private DrawingGroup _dg;
         private ObservableCollection<ITarget> _radarTargets;
         public event PropertyChangedEventHandler PropertyChanged;
-        private bool trackFlag;       
+        private bool trackFlag,_online;       
         private Pen pen;
         private List<Point> tr_center_ls; 
         private List<int> id_ls;        
@@ -60,10 +60,10 @@ namespace Radar_Project.Controls
               
             }
         }
-        public String Status { get => _status; set
+        public bool Online { get => _online; set
             {
-                _status = value;
-                NotifyPropertyChanged("Status");
+                _online = value;
+                NotifyPropertyChanged("Online");
             } }
         public ObservableCollection<ITarget> Targets
         {
@@ -93,8 +93,8 @@ namespace Radar_Project.Controls
             }
         }
 
-       
 
+       
 
         //=================================================== Constructor ===================================================
 
@@ -171,36 +171,30 @@ namespace Radar_Project.Controls
             if (bFlag)
                 _radarTargets.Add(item);
 
-            this.Dispatcher.BeginInvoke(new Action(() => DrawTargets()));
+            DrawTargets();
         }      
-       
-        public bool ConnectRadar(String ip_address, int port)
-        {      
+
+        public void CreateRadarInstance()
+        {
+            NsrSdk.Instance.CleanUp();
 
             NsrSdk.Instance.Init(9000, false);
             NsrSdk.Instance.Timeout = 3000;
             NsrSdk.Instance.TargetDetect += Radar_TargetDetect;
-            NsrSdk.Instance.StartReceiveBroadcast(RadarBroadcast);
-            
             try
             {
-                nsrRadar = NsrSdk.Instance.CreateRadar(ip_address, port);
-                nsrRadar.Connect();
+                NsrSdk.Instance.StartReceiveBroadcast(RadarBroadcast);
+                nsrRadar = NsrSdk.Instance.CreateRadar("192.168.10.122", 8100);
+                Online = true;
+                this.StartAnimation();
             }
             catch(RadarException ex)
             {
                 MessageBox.Show(ex.Message);
-                throw ex;
             }
-
-            if (nsrRadar.Online)
-            {
-                Status = "Radar is Connected";
-                return true;
-            }
-
-            return false;
-        }        
+          
+        }
+       
         public void Disconnect()
         {
             if (nsrRadar.Online)
@@ -209,9 +203,10 @@ namespace Radar_Project.Controls
             nsrRadar = null;
             NsrSdk.Instance.CleanUp();
 
-            Status = "Disconnected";
+            Online = false;
 
         }
+
         public void ClearPPITargets()
         {
             using (var dc = _dg.Open())
@@ -304,7 +299,7 @@ namespace Radar_Project.Controls
                 int id = (int)item.Id;
 
                 Target target = new Target(id);
-                target.Azimuth = item.AzimuthAngle;
+                target.Azimuth = Math.Round(item.AzimuthAngle,2);
 
                 // north offset 
                 if (_cal < 0)
@@ -314,15 +309,17 @@ namespace Radar_Project.Controls
                 else
                     target.Azimuth += (int)_cal;
 
-                target.Distance = item.Distance;
-                target.Speed = item.SpeedY;               
+                target.Distance = Math.Round( item.Distance,2);
+
+                target.Speed = Math.Round( item.SpeedY,2);               
                
                 if(item.SpeedY < 0 )
                     target.Approach = true;  
                 else
                     target.Approach = false;
 
-                this.AddItem(target);
+                this.Dispatcher.BeginInvoke(new Action(() => AddItem(target)));
+               
 
                
 
@@ -331,9 +328,19 @@ namespace Radar_Project.Controls
 
         private void RadarBroadcast(NsrRadar radar, ref RVS_PARAM_BROADCAST info)
         {
-            //MessageBox.Show(info.ToString());
-            _radarTargets.Clear();
-            this.Dispatcher.BeginInvoke(new Action(() => DrawTargets()));
+            if(radar.Online == true)
+            {
+                this.Dispatcher.BeginInvoke(new Action(() =>                        //clear target list and PPI Scope
+                {
+                    _radarTargets.Clear();
+                    DrawTargets();
+                }));
+            }
+           
+
+            
+           
+            
 
         }
 
