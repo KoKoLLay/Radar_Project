@@ -1,5 +1,5 @@
 ﻿using System;
-using System.Windows.Media;
+using System.Windows.Shapes;
 
 namespace Radar_Project.Controls
 {
@@ -12,8 +12,9 @@ namespace Radar_Project.Controls
         bool Approach { get; set; }
         bool Depart { get; set; }
         DateTime Created { get; }
+        bool Track { get; set; }
 
-       
+
 
 
     }

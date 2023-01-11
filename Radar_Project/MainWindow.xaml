@@ -84,7 +84,7 @@
                         <ComboBoxItem Content="400"/>
                         <ComboBoxItem Content="500"/>
                     </ComboBox>
-                    <TextBox x:Name="txtboxNorth" Grid.Row="1" Grid.Column="1"  Height="25" VerticalContentAlignment="Center"/>
+                    <TextBox x:Name="txtboxNorth" Grid.Row="1" Grid.Column="1" Text="0" Padding="5" Height="25" VerticalContentAlignment="Center"/>
                     <Button x:Name="btnSet" Grid.Row="2" Grid.Column="1" Content="Set" HorizontalAlignment="Right" Width="65"  Height="25" Click="btnSet_Click" />
                 </Grid>
             </GroupBox>

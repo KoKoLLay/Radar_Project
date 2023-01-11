@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Shapes;
 
 namespace Radar_Project.Controls
 {
@@ -14,6 +15,7 @@ namespace Radar_Project.Controls
         bool _depart;
         bool _approach;
         DateTime _created = DateTime.Now;
+        private Ellipse circle;
         private Pen pen = new Pen(Brushes.Red, 1);
         
 
@@ -37,12 +39,16 @@ namespace Radar_Project.Controls
         public DateTime Created { get => _created; set => _created = value; }
 
         public double Speed { get => _speed; set => _speed = value; }
-        
+
+        public Boolean Track { get; set; }
+
         public Target(int id)
         {
             _id = id;          
 
         }
+
+        
 
         public int CompareTo(ITarget other)
         {

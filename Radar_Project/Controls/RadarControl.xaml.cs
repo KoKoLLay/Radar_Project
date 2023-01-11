@@ -14,6 +14,7 @@ using System.Windows.Shapes;
 using System.Globalization;
 using System.Collections.ObjectModel;
 using System.Windows.Threading;
+using System.Windows.Input;
 
 namespace Radar_Project.Controls
 {
@@ -80,6 +81,7 @@ namespace Radar_Project.Controls
             }
         }        
         public  Brush RadarBrush { get => _brush; set { _brush = value; _pen = new Pen(_brush, 1); } }
+       
         public Boolean TrackFlag { get => trackFlag;
             set
             {
@@ -225,9 +227,9 @@ namespace Radar_Project.Controls
         private void CreateAnimation()
         {
             var scan_animation = new DoubleAnimation();
-            scan_animation.From = 0.0;
-            scan_animation.To = 359.99;
-            scan_animation.Duration = new TimeSpan(0,0,5);
+            scan_animation.From = -45.0; //0.0
+            scan_animation.To =  45.0;   //359.99
+            scan_animation.Duration = new TimeSpan(0,0,2);
             scan_animation.RepeatBehavior = RepeatBehavior.Forever;
             scan_animation.AutoReverse = true;
 
@@ -372,13 +374,16 @@ namespace Radar_Project.Controls
                 {
                     //==================== for target =================================
                     Point cp = AzE12XY(item.Azimuth, item.Distance);
-                    Point center = new Point((cp.X), (cp.Y));
+                    Point center = new Point((cp.X), (cp.Y));                    
+
                     if (!item.Approach)
                         dc.DrawEllipse(Brushes.Green, new Pen(Brushes.Yellow, 1), new Point(center.X, center.Y), 5, 5);
                     else
                         dc.DrawEllipse(Brushes.Red, new Pen(Brushes.Yellow, 1), new Point(center.X, center.Y), 5, 5);
 
-                    if (trackFlag)
+                   
+
+                    if (item.Track)   //trackFlag
                     {
                         //=================== for trace =====================================
                         Point tr_center = new Point(cp.X - (3 / 2), cp.Y - 3 / 2);
@@ -444,8 +449,29 @@ namespace Radar_Project.Controls
             }
 
             
-        }       
+        }   
 
+        private Boolean HitTestVisual(Point target, Point pt)
+        {
+            var X = Math.Round(target.X, 0);
+            var Y = Math.Round(target.Y, 0);
+            var offset = 30;
+
+            Debug.WriteLine("t.X={0},t.Y={1}", X, Y);
+
+            if(pt.X > X-offset && pt.X < X + offset)
+            {
+                if(pt.Y > Y-offset && pt.Y < Y + offset)
+                {
+                    //var str = string.Format("t {0},{1} and m {2},{3}", X, Y, pt.X, pt.Y);
+                    //Debug.WriteLine(str);
+
+                    return true;
+                }
+            }
+            return false;
+        }
+       
       
        
         //========================================================= Override Methods =====================================================================
@@ -495,6 +521,50 @@ namespace Radar_Project.Controls
         }
 
        
+
+        protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+        {
+           var pt = e.GetPosition(this);        
+
+            var item = _radarTargets.AsEnumerable<ITarget>().Where(i =>
+            {
+                var target = AzE12XY(i.Azimuth, i.Distance);
+
+                return HitTestVisual(target,pt);
+
+            }).FirstOrDefault();
+
+            if(item!=null)
+            {
+                item.Track = true;
+                
+            }
+                         
+
+
+        }
+
+        //private DrawingVisual GetVisual(Point pt)
+        //{
+        //    HitTestResult result = VisualTreeHelper.HitTest(this, pt);
+
+        //    return result.VisualHit as DrawingVisual;
+        //}
+
+        //public HitTestResultBehavior MyCallback(HitTestResult result)
+        //{
+        //    if(result.VisualHit.GetType()== typeof(DrawingContext))
+        //    {
+        //        var drawObj = (DrawingVisual)result.VisualHit;
+                
+        //        using(var dc = drawObj.RenderOpen())
+        //        {
+        //            dc.DrawEllipse(Brushes.DeepPink, new Pen(Brushes.Yellow, 1), new Point(pt.X, pt.Y), 5, 5);
+        //        }
+
+        //    }
+        //    return HitTestResultBehavior.Stop;
+        //}
 
 
     }

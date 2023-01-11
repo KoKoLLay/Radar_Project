@@ -1,0 +1,1 @@
+Needing reconstruct the RadarControl according to Pro WPF C# 2010 ebook at page 432.

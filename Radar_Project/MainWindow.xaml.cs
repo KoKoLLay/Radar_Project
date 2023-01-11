@@ -14,13 +14,20 @@ namespace Radar_Project
         private DispatcherTimer timer;        
         //for simulation array
         int[,] tg;
-        int[] simTargetIndex;
-        double old_dict1, old_dict2 = 0;
-        bool flag1, flag2;        
+        int[] simTargetIndex;       
+
+        Target[] target = new Target[2];
+        Double[] range = new Double[2];
 
         public MainWindow()
         {
-            InitializeComponent();           
+            InitializeComponent();
+
+            for (int i = 0; i < target.Length; i++)
+            {
+                target[i] = new Target(i + 1);                
+            }
+               
 
             targetsListView.ItemsSource = radarControl.Targets;            
 
@@ -29,16 +36,10 @@ namespace Radar_Project
             simMode.IsEnabled = false;
 
             radarControl.Range = int.Parse(cmbRange.Text.ToString());
-            radarControl.PropertyChanged += RadarControl_PropertyChanged;
+           
         }
 
-        private void RadarControl_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
-        {
-           if(e.PropertyName=="Online" && radarControl.Online)
-           {                 
-                //RadarStartBtnIsEnable(false);
-           }
-        }
+       
 
         private void RadarStartBtnIsEnable(bool flag)
         {
@@ -636,11 +637,7 @@ namespace Radar_Project
         }
         private void Timer_Tick(object sender, EventArgs e)
         {
-            
-            CreateTargetOne();
-
-            CreateTargetTwo();
-
+            CreateTargets();         
            
         }      
 
@@ -679,53 +676,45 @@ namespace Radar_Project
             btnSimStart.IsEnabled = !flag;
         }
 
-        private void CreateTargetOne( )
+        private void CreateTargets()
         {           
+            
 
-            Target target = new Target(1);
-            target.Depart = false;
-            target.Azimuth = tg[simTargetIndex[0], 1];
-            target.Distance = tg[simTargetIndex[0], 0];
+            for(int i=0; i< target.Length; i++)
+            {               
+                target[i].Depart = false;
+                target[i].Azimuth = tg[simTargetIndex[i], 1];
+                target[i].Distance = tg[simTargetIndex[i], 0];
 
-                if (target.Distance < old_dict1)
+                ApprochFunc(target[i], ref range[i]);
+
+                if (i == 0)
                 {
-                    flag1 = true;
-                   
+                    if ((++simTargetIndex[0]) >= 500)
+                        simTargetIndex[0] = 0;
                 }
-                else if (target.Distance > old_dict1)
-                    flag1 = false;
+                else
+                {
+                    if ((--simTargetIndex[1]) <= 50)
+                        simTargetIndex[1] = 450;
+                }
 
-                target.Approach = flag1;
-                old_dict1 = target.Distance;
-
-                radarControl.AddItem(target);
-
-                if ((++simTargetIndex[0]) >= 500)
-                    simTargetIndex[0] = 0;
-        }
-        private void CreateTargetTwo()
-        {            
-
-            Target target = new Target(2);
-            target.Depart = false;
-            target.Azimuth = tg[simTargetIndex[1], 1];
-            target.Distance = tg[simTargetIndex[1], 0];
-
-            if (target.Distance < old_dict2)
-            {
-                flag2 = true;
+                radarControl.AddItem(target[i]);
 
             }
-            else if (target.Distance > old_dict2)
-                flag2 = false;
+           
+        }
 
-            target.Approach = flag2;
-            old_dict2 = target.Distance;
+        private void ApprochFunc(Target target, ref double range)
+        {
+            if (target.Distance < range)
+            {
+                target.Approach = true;
+            }
+            else if (target.Distance > range)
+                target.Approach = false;
 
-            radarControl.AddItem(target);
-
-            if ((--simTargetIndex[1]) <= 50)
-                simTargetIndex[1] = 450;
+             range = target.Distance;
 
         }
 
