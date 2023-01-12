@@ -14,6 +14,7 @@ using System.Windows.Shapes;
 using System.Globalization;
 using System.Collections.ObjectModel;
 using System.Windows.Threading;
+using System.Threading;
 using System.Windows.Input;
 
 namespace Radar_Project.Controls
@@ -79,8 +80,9 @@ namespace Radar_Project.Controls
                    
 
             }
-        }        
-        public  Brush RadarBrush { get => _brush; set { _brush = value; _pen = new Pen(_brush, 1); } }
+        }       
+        
+        //public  Brush RadarBrush { get => _brush; set { _brush = value; _pen = new Pen(_brush, 1); } }
        
         public Boolean TrackFlag { get => trackFlag;
             set
@@ -95,6 +97,7 @@ namespace Radar_Project.Controls
             }
         }
 
+        public event EventHandler RadarTargetUpdated;
 
        
 
@@ -112,7 +115,7 @@ namespace Radar_Project.Controls
            
             _dg = new DrawingGroup();
             _radarTargets = new ObservableCollection<ITarget>();
-            RadarBrush = new SolidColorBrush((Color)(ColorConverter.ConvertFromString("#42ff00")));
+           // RadarBrush = new SolidColorBrush((Color)(ColorConverter.ConvertFromString("#42ff00")));
 
             DataContext = this;            
 
@@ -167,6 +170,9 @@ namespace Radar_Project.Controls
                 {
                     _radarTargets[i] = item;
                     bFlag = false;
+
+                    RadarTargetUpdated?.Invoke(this, null);
+
                 }
 
             }
@@ -224,6 +230,9 @@ namespace Radar_Project.Controls
             if (PropertyChanged != null)
                 PropertyChanged(this, new PropertyChangedEventArgs(info));
         }
+
+       
+
         private void CreateAnimation()
         {
             var scan_animation = new DoubleAnimation();
@@ -374,17 +383,38 @@ namespace Radar_Project.Controls
                 {
                     //==================== for target =================================
                     Point cp = AzE12XY(item.Azimuth, item.Distance);
-                    Point center = new Point((cp.X), (cp.Y));                    
+                    Point center = new Point((cp.X), (cp.Y));
+                    Brush brush = null;
 
                     if (!item.Approach)
-                        dc.DrawEllipse(Brushes.Green, new Pen(Brushes.Yellow, 1), new Point(center.X, center.Y), 5, 5);
+                        brush = Brushes.Green;
                     else
-                        dc.DrawEllipse(Brushes.Red, new Pen(Brushes.Yellow, 1), new Point(center.X, center.Y), 5, 5);
+                        brush = Brushes.Red;
 
-                   
+                    dc.DrawEllipse(brush, new Pen(Brushes.Yellow, 1), new Point(center.X, center.Y), 5, 5);
 
                     if (item.Track)   //trackFlag
                     {
+                        item.TrackPoints.Add(center);
+
+                        if (item.TrackPoints.Count > 1)
+                        {
+                           for(int i=0; i< item.TrackPoints.Count; i+=3)
+                           {
+                                
+                              dc.DrawEllipse(brush, new Pen(Brushes.Yellow, 1), new Point(item.TrackPoints[i].X, item.TrackPoints[i].Y), 5, 5);
+                                  
+                           }
+                               
+                        }
+
+                        if(item.TrackPoints.Count > 50)
+                        {
+                            item.TrackPoints.RemoveAt(0);
+                        }
+
+
+                        /*
                         //=================== for trace =====================================
                         Point tr_center = new Point(cp.X - (3 / 2), cp.Y - 3 / 2);
                         tr_center_ls.Add(tr_center);
@@ -423,9 +453,6 @@ namespace Radar_Project.Controls
                                 if (item.Approach)
                                     pen.Brush = Brushes.Red;
 
-
-
-
                                 for (int i = 0; i < lstFinal.Count - 1; i++)
                                 {
                                     try
@@ -441,14 +468,14 @@ namespace Radar_Project.Controls
                             }
 
                         }
+
+                        */
                     }
 
 
                 }
 
             }
-
-            
         }   
 
         private Boolean HitTestVisual(Point target, Point pt)
@@ -536,7 +563,10 @@ namespace Radar_Project.Controls
 
             if(item!=null)
             {
-                item.Track = true;
+                if (item.Track == true)
+                    item.Track = false;
+                else
+                    item.Track = true;
                 
             }
                          

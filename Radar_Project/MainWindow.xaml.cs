@@ -29,17 +29,23 @@ namespace Radar_Project
             }
                
 
-            targetsListView.ItemsSource = radarControl.Targets;            
+            targetsListView.ItemsSource = radarControl.Targets;
+           
 
             btnSimStop.IsEnabled = false;
             btnRadarStop.IsEnabled = false;
             simMode.IsEnabled = false;
 
             radarControl.Range = int.Parse(cmbRange.Text.ToString());
+
+            radarControl.RadarTargetUpdated += RadarControl_RadarTargetUpdated;
            
         }
 
-       
+        private void RadarControl_RadarTargetUpdated(object sender, EventArgs e)
+        {
+            targetsListView.Items.Refresh();
+        }
 
         private void RadarStartBtnIsEnable(bool flag)
         {
@@ -117,6 +123,7 @@ namespace Radar_Project
         private void UpdateListView()
         {
             this.targetsListView.ItemsSource = radarControl.Targets;
+            
         }
 
         #region Simulation
@@ -637,7 +644,9 @@ namespace Radar_Project
         }
         private void Timer_Tick(object sender, EventArgs e)
         {
-            CreateTargets();         
+            CreateTargets();
+
+            targetsListView.Items.Refresh();
            
         }      
 
@@ -667,6 +676,12 @@ namespace Radar_Project
             radarControl.ClearPPITargets();
 
             SimBtnIsEnable(false);
+
+            for(int i=0; i< target.Length; i++)
+            {
+                target[i].Track = false;
+                target[i].TrackPoints.Clear();
+            }
             
         }
 
@@ -699,7 +714,7 @@ namespace Radar_Project
                         simTargetIndex[1] = 450;
                 }
 
-                radarControl.AddItem(target[i]);
+              radarControl.AddItem(target[i]);
 
             }
            

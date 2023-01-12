@@ -1,5 +1,6 @@
 ﻿using System;
-using System.Windows.Shapes;
+using System.Collections.Generic;
+using System.Windows;
 
 namespace Radar_Project.Controls
 {
@@ -13,7 +14,7 @@ namespace Radar_Project.Controls
         bool Depart { get; set; }
         DateTime Created { get; }
         bool Track { get; set; }
-
+        List<Point> TrackPoints { get; }
 
 
 
