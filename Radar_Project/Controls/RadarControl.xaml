@@ -5,7 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:local="clr-namespace:Radar_Project.Controls"
              mc:Ignorable="d" 
-             d:DesignHeight="500" d:DesignWidth="500">
+             d:DesignHeight="500" d:DesignWidth="500" MaxWidth="700" MaxHeight="700" >
     <Grid x:Name="grid">
         
         <Grid.Resources>

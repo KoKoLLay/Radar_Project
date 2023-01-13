@@ -82,7 +82,7 @@ namespace Radar_Project.Controls
             }
         }       
         
-        //public  Brush RadarBrush { get => _brush; set { _brush = value; _pen = new Pen(_brush, 1); } }
+        public  Brush RadarBrush { get => _brush; set { _brush = value; _pen = new Pen(_brush, 1); } }
        
         public Boolean TrackFlag { get => trackFlag;
             set
@@ -115,7 +115,7 @@ namespace Radar_Project.Controls
            
             _dg = new DrawingGroup();
             _radarTargets = new ObservableCollection<ITarget>();
-           // RadarBrush = new SolidColorBrush((Color)(ColorConverter.ConvertFromString("#42ff00")));
+            RadarBrush = new SolidColorBrush((Color)(ColorConverter.ConvertFromString("#42ff00")));
 
             DataContext = this;            
 
@@ -330,8 +330,8 @@ namespace Radar_Project.Controls
                     target.Approach = false;
 
                 this.Dispatcher.BeginInvoke(new Action(() => AddItem(target)));
-               
 
+               // Debug.WriteLine("Target is Added");
                
 
             }
@@ -347,11 +347,8 @@ namespace Radar_Project.Controls
                     DrawTargets();
                 }));
             }
-           
 
-            
            
-            
 
         }
 
@@ -484,7 +481,7 @@ namespace Radar_Project.Controls
             var Y = Math.Round(target.Y, 0);
             var offset = 30;
 
-            Debug.WriteLine("t.X={0},t.Y={1}", X, Y);
+            //Debug.WriteLine("t.X={0},t.Y={1}", X, Y);
 
             if(pt.X > X-offset && pt.X < X + offset)
             {
@@ -553,22 +550,39 @@ namespace Radar_Project.Controls
         {
            var pt = e.GetPosition(this);        
 
-            var item = _radarTargets.AsEnumerable<ITarget>().Where(i =>
-            {
-                var target = AzE12XY(i.Azimuth, i.Distance);
+           foreach(var item in _radarTargets)
+           {
+                var target = AzE12XY(item.Azimuth, item.Distance);
+                if (HitTestVisual(target, pt))
+                {
+                    if (item.Track == true)
+                    {
+                        item.Track = false;
+                        item.TrackPoints.Clear();
+                    }
+                        
+                    else
+                        item.Track = true;
+                }
 
-                return HitTestVisual(target,pt);
+           }
 
-            }).FirstOrDefault();
+            //var item = _radarTargets.AsEnumerable<ITarget>().Where(i =>
+            //{
+            //    var target = AzE12XY(i.Azimuth, i.Distance);
 
-            if(item!=null)
-            {
-                if (item.Track == true)
-                    item.Track = false;
-                else
-                    item.Track = true;
+            //    return HitTestVisual(target,pt);
+
+            //}).FirstOrDefault();
+
+            //if(item!=null)
+            //{
+            //    if (item.Track == true)
+            //        item.Track = false;
+            //    else
+            //        item.Track = true;
                 
-            }
+            //}
                          
 
 

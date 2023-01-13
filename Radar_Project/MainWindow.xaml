@@ -5,33 +5,34 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Radar_Project"
         xmlns:controls="clr-namespace:Radar_Project.Controls" x:Class="Radar_Project.MainWindow"               
-        mc:Ignorable="d" ResizeMode="NoResize"
-        Title="NANO Radar GUI" Height="650" Width="930" Background="Black" Closed="Window_Closed">
+        mc:Ignorable="d" FontFamily="Pyidaungsu" FontSize="15"
+        
+        Title="NANO Radar GUI" Height="650" Width="1000" Background="Black" Closed="Window_Closed">
     <Window.Resources>
         <controls:StringConverter x:Key="converter" />
-    </Window.Resources>   
-    
+    </Window.Resources>
+
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto"/>
             <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="400"/>
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
-            
-            <RowDefinition/>
+
+            <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
 
         </Grid.RowDefinitions>
 
-        <controls:RadarControl x:Name="radarControl" Grid.Row="0" Grid.RowSpan="2" Grid.Column="0"  Height="500" Margin="25" Width="500"/>
-        
+        <controls:RadarControl x:Name="radarControl" Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Margin="25" />
+
         <ListView x:Name="targetsListView" Grid.Row="0" Grid.Column="1" ScrollViewer.HorizontalScrollBarVisibility="Disabled" >
             <ListView.ItemContainerStyle>
                 <Style TargetType="ListViewItem">
                     <Setter Property="HorizontalContentAlignment" Value="Center"/>
                 </Style>
             </ListView.ItemContainerStyle>
-            <ListView.View>            
+            <ListView.View>
                 <GridView>
                     <GridViewColumn Header="ID" DisplayMemberBinding="{Binding Path=ID,Mode=OneWay}" Width="50" />
                     <GridViewColumn Header="Distance" DisplayMemberBinding="{Binding Path=Distance, StringFormat='{}{0} m'}"  Width="100"/>
@@ -41,13 +42,13 @@
             </ListView.View>
         </ListView>
 
-       
+
         <Grid x:Name="controlBox" Grid.Row="1" Grid.Column="1" Background="AliceBlue"  >
             <Grid.ColumnDefinitions>
-                <ColumnDefinition/>
-                <ColumnDefinition/>
+                <ColumnDefinition Width="43*"/>
+                <ColumnDefinition Width="37*" />
             </Grid.ColumnDefinitions>
-            
+
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto"/>
@@ -55,9 +56,9 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            
 
-            <GroupBox Header="Choice Mode" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" BorderBrush="Black" HorizontalAlignment="Left" Margin="5">
+
+            <GroupBox Header="Choice Mode" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" BorderBrush="Black" HorizontalAlignment="Left" Margin="5,5,0,5" Width="260" Height="80">
                 <StackPanel Orientation="Horizontal" Margin="0,5" >
                     <RadioButton x:Name="rbtn_one" Content="Radar Mode" Margin="5" IsChecked="True" Checked="choiceMode_Changed"/>
                     <RadioButton x:Name="rbtn_two" Content="Simulation Mode" Margin="5" Checked="choiceMode_Changed" />
@@ -65,38 +66,39 @@
             </GroupBox>
 
             <GroupBox x:Name="PPIControl" Header="PPI Control" Grid.Row="1" Grid.RowSpan="2" BorderBrush="Black" Margin="5,5,2,5" >
-                <Grid Margin="5">
+                <Grid Margin="5,5,0,5">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <Grid.RowDefinitions>
-                        <RowDefinition/>
-                        <RowDefinition/>
-                        <RowDefinition />
+                        <RowDefinition  Height="40"/>
+                        <RowDefinition Height="40" />
+                        <RowDefinition Height="40" />
                     </Grid.RowDefinitions>
                     <Label Content="Range(m)" Grid.Row="0" Grid.Column="0" VerticalAlignment="Center"/>
                     <Label Content="North Offset(°)" Grid.Row="1" Grid.Column="0" VerticalAlignment="Center"/>
-                    <ComboBox x:Name="cmbRange" Grid.Row="0" Grid.Column="1" SelectedIndex="0" Height="25" VerticalContentAlignment="Center">
+                    <ComboBox x:Name="cmbRange" Grid.Row="0" Grid.Column="1" SelectedIndex="1" Height="25" VerticalContentAlignment="Center">
+                        <ComboBoxItem Content="50"/>
                         <ComboBoxItem Content="100"/>
                         <ComboBoxItem Content="200"/>
                         <ComboBoxItem Content="300"/>
                         <ComboBoxItem Content="400"/>
                         <ComboBoxItem Content="500"/>
                     </ComboBox>
-                    <TextBox x:Name="txtboxNorth" Grid.Row="1" Grid.Column="1" Text="0" Padding="5" Height="25" VerticalContentAlignment="Center"/>
+                    <TextBox x:Name="txtboxNorth" Grid.Row="1" Grid.Column="1" Text="0" Padding="5" Height="30" VerticalContentAlignment="Center" />
                     <Button x:Name="btnSet" Grid.Row="2" Grid.Column="1" Content="Set" HorizontalAlignment="Right" Width="65"  Height="25" Click="btnSet_Click" />
                 </Grid>
             </GroupBox>
 
-            <GroupBox x:Name="simMode" Header="Simulation Mode" Grid.Column="2" Grid.Row="1" BorderBrush="Black" Margin="5" Height="70" VerticalAlignment="Top">
-               <StackPanel Orientation="Horizontal" >
-                  <Button x:Name="btnSimStart" Content="Start" Width="65" Height="25" Margin="10,5,5,5" Click="btnSimStart_Click"/>
-                  <Button x:Name="btnSimStop" Content="Stop" Width="65" Height="25" Margin="5" Click="btnSimStop_Click"/>
+            <GroupBox x:Name="simMode" Header="Simulation Mode" Grid.Column="1" Grid.Row="1" BorderBrush="Black" Margin="5,5,5,0" Height="80" VerticalAlignment="Top">
+                <StackPanel Orientation="Horizontal" >
+                    <Button x:Name="btnSimStart" Content="Start" Width="65" Height="25" Margin="10,5,5,5" Click="btnSimStart_Click"/>
+                    <Button x:Name="btnSimStop" Content="Stop" Width="65" Height="25" Margin="5" Click="btnSimStop_Click"/>
                 </StackPanel>
             </GroupBox>
 
-            <GroupBox x:Name="radarMode" Header="Radar Mode" Grid.Column="1" Grid.Row="2" BorderBrush="Black" Margin="5" Height="70" VerticalAlignment="Bottom">
+            <GroupBox x:Name="radarMode" Header="Radar Mode" Grid.Column="1" Grid.Row="2" BorderBrush="Black" Margin="5,0,5,5" Height="80" VerticalAlignment="Bottom">
                 <StackPanel Orientation="Horizontal" >
                     <Button x:Name="btnRadarStart" Content="Start" Width="65" Height="25" Margin="10,5,5,5" Click="btnRadarStart_Click" />
                     <Button x:Name="btnRadarStop" Content="Stop" Width="65" Height="25" Margin="5"  Click="btnRadarStop_Click"/>
@@ -119,8 +121,8 @@
                 </TextBlock.Style>
             </TextBlock>
 
-            
-           
+
+
         </Grid>
     </Grid>
 </Window>
