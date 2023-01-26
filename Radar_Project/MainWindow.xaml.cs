@@ -33,7 +33,7 @@ namespace Radar_Project
            
 
             btnSimStop.IsEnabled = false;
-            btnRadarStop.IsEnabled = false;
+           // btnRadarStop.IsEnabled = false;
             simMode.IsEnabled = false;
 
             radarControl.Range = int.Parse(cmbRange.Text.ToString());
@@ -46,12 +46,7 @@ namespace Radar_Project
         {
             targetsListView.Items.Refresh();
         }
-
-        private void RadarStartBtnIsEnable(bool flag)
-        {
-            btnRadarStart.IsEnabled = flag;
-            btnRadarStop.IsEnabled = !flag;
-        }
+       
 
         private void btnSet_Click(object sender, RoutedEventArgs e)
         {
@@ -85,15 +80,14 @@ namespace Radar_Project
         private void btnRadarStart_Click(object sender, RoutedEventArgs e)
         {
             radarControl.CreateRadarInstance();
-            RadarStartBtnIsEnable(false);
-
+           
         }
 
         private void btnRadarStop_Click(object sender, RoutedEventArgs e)
         {
             radarControl.Disconnect();
             radarControl.StopAnimation();
-            RadarStartBtnIsEnable(true);
+            radarControl.Online = false;
         }
 
         private void choiceMode_Changed(object sender, RoutedEventArgs e)
@@ -679,7 +673,7 @@ namespace Radar_Project
 
             for(int i=0; i< target.Length; i++)
             {
-                target[i].Track = false;
+               
                 target[i].TrackPoints.Clear();
             }
             

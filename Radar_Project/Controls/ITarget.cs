@@ -12,8 +12,7 @@ namespace Radar_Project.Controls
         double Distance { get; set; }
         bool Approach { get; set; }
         bool Depart { get; set; }
-        DateTime Created { get; }
-        bool Track { get; set; }
+        DateTime Created { get; }      
         List<Point> TrackPoints { get; }
 
 

@@ -7,9 +7,10 @@
         xmlns:controls="clr-namespace:Radar_Project.Controls" x:Class="Radar_Project.MainWindow"               
         mc:Ignorable="d" FontFamily="Pyidaungsu" FontSize="15"
         
-        Title="NANO Radar GUI" Height="650" Width="1000" Background="Black" Closed="Window_Closed">
+        Title="NANO Radar GUI" Height="650" Width="1000" Background="Black" Closed="Window_Closed" WindowState="Maximized">
     <Window.Resources>
-        <controls:StringConverter x:Key="converter" />
+        <controls:Converter x:Key="converter" />
+        <controls:InverseBooleanConverter x:Key="inverseConveter" />
     </Window.Resources>
 
     <Grid>
@@ -24,7 +25,7 @@
 
         </Grid.RowDefinitions>
 
-        <controls:RadarControl x:Name="radarControl" Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Margin="25" />
+        <controls:RadarControl x:Name="radarControl" Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Margin="15" />
 
         <ListView x:Name="targetsListView" Grid.Row="0" Grid.Column="1" ScrollViewer.HorizontalScrollBarVisibility="Disabled" >
             <ListView.ItemContainerStyle>
@@ -100,8 +101,10 @@
 
             <GroupBox x:Name="radarMode" Header="Radar Mode" Grid.Column="1" Grid.Row="2" BorderBrush="Black" Margin="5,0,5,5" Height="80" VerticalAlignment="Bottom">
                 <StackPanel Orientation="Horizontal" >
-                    <Button x:Name="btnRadarStart" Content="Start" Width="65" Height="25" Margin="10,5,5,5" Click="btnRadarStart_Click" />
-                    <Button x:Name="btnRadarStop" Content="Stop" Width="65" Height="25" Margin="5"  Click="btnRadarStop_Click"/>
+                    <Button x:Name="btnRadarStart" Content="Start" Width="65" Height="25" Margin="10,5,5,5" Click="btnRadarStart_Click" IsEnabled="{Binding ElementName=radarControl,Path=Online,Converter={StaticResource inverseConveter}}" />
+                    <Button x:Name="btnRadarStop" Content="Stop" Width="65" Height="25" Margin="5"  Click="btnRadarStop_Click" IsEnabled="{Binding ElementName=radarControl,Path=Online}"/>
+
+
                 </StackPanel>
             </GroupBox>
 

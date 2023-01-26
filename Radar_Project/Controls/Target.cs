@@ -6,7 +6,7 @@ using System.Windows.Shapes;
 
 namespace Radar_Project.Controls
 {
-    public class Target : ITarget
+    public class Target : ITarget , ICloneable
     {
         int _id;
         double _distance;
@@ -42,9 +42,6 @@ namespace Radar_Project.Controls
         public DateTime Created { get => _created; set => _created = value; }
 
         public double Speed { get => _speed; set => _speed = value; }
-
-        public Boolean Track { get; set; }
-
         public List<Point> TrackPoints => _trackPoints;
 
         public Target(int id)
@@ -62,9 +59,13 @@ namespace Radar_Project.Controls
                 return 1;
             else
                 return 0;
-        }      
+        }
 
-       
-
+        public object Clone()
+        {
+            var target = (Target)this.MemberwiseClone();
+            target.TrackPoints.AddRange(_trackPoints);
+            return target;
+        }
     }
 }
