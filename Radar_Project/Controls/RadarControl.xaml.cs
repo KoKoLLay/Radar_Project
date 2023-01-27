@@ -37,6 +37,7 @@ namespace Radar_Project.Controls
         private DrawingGroup _dg;
         private ObservableCollection<ITarget> _radarTargets;
         private List<int> _trackTargetID;
+        private Dictionary<int, List<Point>> _trackDic;
         public event PropertyChangedEventHandler PropertyChanged;
         private bool _online;       
         //private Pen pen;
@@ -106,6 +107,7 @@ namespace Radar_Project.Controls
             _dg = new DrawingGroup();
             _radarTargets = new ObservableCollection<ITarget>();
             _trackTargetID = new List<int>();
+            _trackDic = new Dictionary<int, List<Point>>();
             RadarBrush = new SolidColorBrush((Color)(ColorConverter.ConvertFromString("#42ff00")));
 
             DataContext = this;            
@@ -430,7 +432,9 @@ namespace Radar_Project.Controls
         /// Draw target and track
         /// </summary>
         private void DrawTargets()
-        {          
+        {
+            List<Point> trackPts;
+
             using (var dc = _dg.Open())
             {
                 foreach (var item in _radarTargets)
@@ -445,26 +449,31 @@ namespace Radar_Project.Controls
                     else
                         brush = Brushes.Red;
 
-                    dc.DrawEllipse(brush, new Pen(Brushes.Yellow, 1), new Point(center.X, center.Y), 5, 5);                   
+                    dc.DrawEllipse(brush, new Pen(Brushes.Yellow, 1), new Point(center.X, center.Y), 5, 5);
 
-                    if (_trackTargetID.Contains(item.ID))   //trackFlag
+                    var flag = _trackDic.TryGetValue(item.ID, out trackPts);
+
+                    if (flag)   //trackFlag
                     {
-                        item.TrackPoints.Add(center);
 
-                        if (item.TrackPoints.Count > 1)
+                        trackPts.Add(center);
+
+                        Debug.WriteLine("{0} has {1}", item.ID, trackPts.Count);
+
+                        if (trackPts.Count > 0)
                         {
-                           for(int i=0; i< item.TrackPoints.Count; i+=5)
+                           for(int i=0; i< trackPts.Count; i+=5)
                            {
                                 
-                              dc.DrawEllipse(brush, new Pen(Brushes.Yellow, 1), new Point(item.TrackPoints[i].X, item.TrackPoints[i].Y), 5, 5);
+                              dc.DrawEllipse(brush, new Pen(Brushes.Yellow, 1), new Point(trackPts[i].X, trackPts[i].Y), 5, 5);
                                   
                            }
                                
                         }
 
-                        if(item.TrackPoints.Count > 50)
+                        if(trackPts.Count > 50)
                         {
-                            item.TrackPoints.RemoveAt(0);
+                            trackPts.RemoveAt(0);
                         }
                         
                     }
@@ -569,34 +578,12 @@ namespace Radar_Project.Controls
 
             if(item!=null)
             {
-                if (_trackTargetID.Contains(item.ID))
-                {
-                    _trackTargetID.Remove(item.ID);
-                    item.TrackPoints.Clear();
-                }                    
+                if (_trackDic.ContainsKey(item.ID))
+                    _trackDic.Remove(item.ID);
                 else
-                {
-                    _trackTargetID.Add(item.ID);
-                }
-                   
+                    _trackDic.Add(item.ID, new List<Point>());
+
             }
-
-
-
-            //foreach(var item in _radarTargets)
-            //{
-            //    var reslt = AzE12XY(item.Azimuth, item.Distance);
-
-            //    if (HitTestVisual(reslt, pt))
-            //    {
-            //        if (item.Track == true)
-            //            item.Track = false;
-            //        else
-            //            item.Track = true;
-            //    }
-            //}
-
-
 
         }
 

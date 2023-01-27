@@ -7,7 +7,7 @@
         xmlns:controls="clr-namespace:Radar_Project.Controls" x:Class="Radar_Project.MainWindow"               
         mc:Ignorable="d" FontFamily="Pyidaungsu" FontSize="15"
         
-        Title="NANO Radar GUI" Height="650" Width="1000" Background="Black" Closed="Window_Closed" WindowState="Maximized">
+        Title="NANO Radar GUI" Height="620" Width="1000" Background="Black" Closed="Window_Closed" WindowState="Maximized" ResizeMode="CanMinimize">
     <Window.Resources>
         <controls:Converter x:Key="converter" />
         <controls:InverseBooleanConverter x:Key="inverseConveter" />
@@ -25,7 +25,7 @@
 
         </Grid.RowDefinitions>
 
-        <controls:RadarControl x:Name="radarControl" Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Margin="15" />
+        <controls:RadarControl x:Name="radarControl" Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Margin="25" />
 
         <ListView x:Name="targetsListView" Grid.Row="0" Grid.Column="1" ScrollViewer.HorizontalScrollBarVisibility="Disabled" >
             <ListView.ItemContainerStyle>
